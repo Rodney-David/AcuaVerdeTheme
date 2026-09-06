@@ -74,15 +74,18 @@ add_action('rest_api_init', 'acuaverde_api_init');
 // ================= CALLBACKS =================
 
 function get_featured_images( $post ) {
-    // 1. Obtenemos el ID de la imagen actual
     $media_id = isset($post['featured_media']) && $post['featured_media'] ? $post['featured_media'] : null;
 
-    // 2. Si no tiene imagen, buscamos la imagen por defecto de Configuración General (Pág 53)
     if (empty($media_id)) {
-        $media_id = get_field('imagen_por_defecto', 53);
+        // 1. Pon aquí el 'slug' (URL amigable) de la página donde realmente subes la imagen
+        $pagina_opciones = get_page_by_path('opciones'); 
+        
+        // 2. Si no la encuentra por slug, regresa a tu ID 53 original para no romper nada
+        $id_dinamico = $pagina_opciones ? $pagina_opciones->ID : 53; 
+        
+        $media_id = get_field('imagen_por_defecto', $id_dinamico);
     }
 
-    // 3. Si aún así no hay nada (no se subió la imagen por defecto), cancelamos
     if(empty($media_id)) {
         return false;
     }
@@ -171,7 +174,10 @@ function registrar_endpoint_opciones_globales() {
     register_rest_route('acuaverde/v1', '/opciones', array(
         'methods' => 'GET',
         'callback' => function() {
-            $page_id = 53; 
+            // Buscamos la página por su slug dinámicamente
+            $pagina_opciones = get_page_by_path('nosotros');
+            $page_id = $pagina_opciones ? $pagina_opciones->ID : 0; 
+            
             return array(
                 'contacto_nombre'          => get_field('contacto_nombre', $page_id),
                 'contacto_email'           => get_field('contacto_email', $page_id),
